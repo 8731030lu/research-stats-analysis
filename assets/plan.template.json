@@ -1,0 +1,105 @@
+{
+  "case_id": "<case.json 的 case_id>",
+  "title": "<本案例分析标题，含研究问题>",
+  "materials": [
+    {
+      "id": "main",
+      "path": "<材料路径，绝对或相对 /input>",
+      "kind": "csv|tsv|xlsx|sqlite",
+      "sep_hint": null,
+      "encoding_hint": null,
+      "header_row": 0,
+      "sheet": null,
+      "columns": [
+        {
+          "raw": "<原列名>",
+          "field": "<规范字段名>",
+          "type": "numeric|categorical|date|ignore",
+          "unit": "<单位，未知则 null>",
+          "unit_note": "<单位口径说明；unit 为 null 时必填>",
+          "convert_factor": null,
+          "convert_to_unit": null,
+          "percent": false,
+          "qc_range": [null, null],
+          "qc_note": null,
+          "missing_markers": []
+        }
+      ],
+      "dedup": {
+        "keys": ["<主键字段或行身份，空数组=整行一致>"],
+        "keep": "first",
+        "reason": "<去重理由与依据（引用字典/case 说明）>"
+      },
+      "drop_columns": []
+    }
+  ],
+  "queries": [
+    {
+      "id": "q1",
+      "material": "main",
+      "sql": "SELECT ... FROM ... WHERE ...",
+      "note": "<查询目的与口径>"
+    }
+  ],
+  "analyses": [
+    {
+      "id": "a1",
+      "kind": "describe",
+      "material": "main",
+      "var": "<字段>",
+      "by_group": null,
+      "groups": null,
+      "note": "<任务问题原文摘录>"
+    },
+    {
+      "id": "a2",
+      "kind": "compare_groups",
+      "material": "main",
+      "var": "<字段>",
+      "group_col": "<分组字段>",
+      "groups": ["<组1>", "<组2>", "<组3>"],
+      "paired": false,
+      "pair_col": null,
+      "alpha": 0.05,
+      "correction": "holm",
+      "note": "<任务问题原文摘录>"
+    },
+    {
+      "id": "a3",
+      "kind": "correlate",
+      "material": "main",
+      "x": "<字段>",
+      "y": "<字段>",
+      "method": "auto",
+      "note": ""
+    },
+    {
+      "id": "a4",
+      "kind": "regression",
+      "material": "main",
+      "x": "<字段>",
+      "y": "<字段>",
+      "note": ""
+    },
+    {
+      "id": "a5",
+      "kind": "associate",
+      "material": "main",
+      "row_var": "<分类字段>",
+      "col_var": "<分类字段>",
+      "note": ""
+    }
+  ],
+  "figures": [
+    { "id": "f1", "kind": "box", "material": "main", "var": "<字段>", "group_col": "<分组字段>", "title": "<图题，含单位>" },
+    { "id": "f2", "kind": "qq", "material": "main", "var": "<字段>", "group_col": null, "title": "" },
+    { "id": "f3", "kind": "scatter", "material": "main", "x": "<字段>", "y": "<字段>", "fit": true, "title": "" },
+    { "id": "f4", "kind": "bar_ci", "material": "main", "var": "<字段>", "group_col": "<分组字段>", "title": "" },
+    { "id": "f5", "kind": "hist", "material": "main", "var": "<字段>", "group_col": null, "title": "" }
+  ],
+  "output": {
+    "digits": 3,
+    "seed": 42,
+    "bootstrap_n": 2000
+  }
+}

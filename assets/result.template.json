@@ -1,0 +1,41 @@
+{
+  "case_id": "<case.json 的 case_id>",
+  "status": "success|partial|failed",
+  "status_reason": "<一句话说明状态与原因>",
+
+  "<output_contract 字段名逐一原样回填>": "<值取 analysis_summary.json / data_quality.md 对应数字>",
+
+  "sources": {
+    "materials": ["<数据文件路径>"],
+    "dictionary": "<字典路径或'case.json 内说明'>",
+    "queries": ["<执行的 SQL 摘要>"],
+    "skill": "/skills/weekly-skill"
+  },
+  "uncertainty": [
+    "<剩余不确定性 1>",
+    "<剩余不确定性 2>"
+  ],
+  "change_summary": {
+    "rows_input": 0,
+    "rows_after_dedup": 0,
+    "duplicates_dropped": 0,
+    "missing_marked": 0,
+    "outliers_marked": 0,
+    "qc_violations_marked": 0,
+    "unit_conversions": 0,
+    "coercion_failures": 0
+  },
+  "artifacts": {
+    "cleaned_data": "/app/output/cleaned_data.csv",
+    "change_log": "/app/output/change_log.csv",
+    "data_quality": "/app/output/data_quality.md",
+    "analysis_summary": "/app/output/analysis_summary.json",
+    "report": "/app/output/report.md",
+    "figures": ["/app/output/figures/<file>.png"],
+    "environment_log": "/app/output/environment.log"
+  },
+  "human_review": [
+    "<必须人工确认的项 1>",
+    "<必须人工确认的项 2>"
+  ]
+}

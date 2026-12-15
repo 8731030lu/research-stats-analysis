@@ -1,0 +1,39 @@
+{
+  "case_id": "demo-case-001",
+  "title": "示例：A/B 组体重比较（示意，非正式案例）",
+  "materials": [
+    {
+      "id": "demo",
+      "path": "demo_data.csv",
+      "kind": "csv",
+      "sep_hint": null,
+      "encoding_hint": null,
+      "header_row": 0,
+      "columns": [
+        { "raw": "group", "field": "group", "type": "categorical", "unit": null,
+          "unit_note": "分组标签", "convert_factor": null, "convert_to_unit": null,
+          "percent": false, "qc_range": [null, null], "qc_note": null, "missing_markers": [] },
+        { "raw": "weight_g", "field": "weight_g", "type": "numeric", "unit": "g",
+          "unit_note": null, "convert_factor": null, "convert_to_unit": null,
+          "percent": false, "qc_range": [0, null], "qc_note": "体重物理下限 0 g",
+          "missing_markers": ["NA"] }
+      ],
+      "dedup": { "keys": [], "keep": "first",
+                 "reason": "数据字典声明每行是一次独立称量，整行完全一致视为重复录入" },
+      "drop_columns": []
+    }
+  ],
+  "queries": [],
+  "analyses": [
+    { "id": "a1", "kind": "describe", "material": "demo", "var": "weight_g",
+      "by_group": "group", "groups": null, "note": "按组描述体重" },
+    { "id": "a2", "kind": "compare_groups", "material": "demo", "var": "weight_g",
+      "group_col": "group", "groups": ["A", "B"], "paired": false,
+      "alpha": 0.05, "correction": "holm", "note": "比较 A/B 组体重差异" }
+  ],
+  "figures": [
+    { "id": "f1", "kind": "box", "material": "demo", "var": "weight_g",
+      "group_col": "group", "title": "A/B 组体重（g）箱线图" }
+  ],
+  "output": { "digits": 3, "seed": 42, "bootstrap_n": 2000 }
+}
