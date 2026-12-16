@@ -1,41 +1,66 @@
 {
+  "_comment": "research-stats-analysis v2 result.json 结构示意。实际文件由 scripts/finalize.py 依据 case.json 的 output_contract 自动回填生成，再由 Agent 补填 _unmatched_contract_keys 中的字段（如有），最后用 scripts/validate.py 校验通过。带 <> 的为示例占位，不得原样提交。",
   "case_id": "<case.json 的 case_id>",
   "status": "success|partial|failed",
   "status_reason": "<一句话说明状态与原因>",
+  "confidence_level": 0.95,
 
-  "<output_contract 字段名逐一原样回填>": "<值取 analysis_summary.json / data_quality.md 对应数字>",
+  "<output_contract 字段 1，如 descriptive_statistics>": "<finalize.py 从 analysis_summary.json 解析回填>",
+  "<output_contract 字段 2，如 group_comparison>": "<finalize.py 从 analysis_summary.json 解析回填>",
+  "<output_contract 字段 3，如 effect_size>": "<finalize.py 从 analysis_summary.json 解析回填>",
+  "<output_contract 字段 4，如 confidence_interval>": "<finalize.py 从 analysis_summary.json 解析回填>",
+  "<output_contract 字段 5，如 interpretation>": "<finalize.py 从 interpretation.json 解析回填>",
 
-  "sources": {
-    "materials": ["<数据文件路径>"],
-    "dictionary": "<字典路径或'case.json 内说明'>",
-    "queries": ["<执行的 SQL 摘要>"],
-    "skill": "/skills/weekly-skill"
-  },
+  "sources": [
+    {"id": "<材料 id>", "path": "<数据文件路径>", "sha256": "<输入文件 SHA-256>", "rows_input": 0, "rows_kept": 0}
+  ],
   "uncertainty": [
-    "<剩余不确定性 1>",
-    "<剩余不确定性 2>"
+    "<来自 human_review / warnings / 每条解释 caveats 与 CI 含义句>"
+  ],
+  "limitations": [
+    "<每条解释的边界句 + 观察性数据不表示因果等通用边界>"
   ],
   "change_summary": {
-    "rows_input": 0,
-    "rows_after_dedup": 0,
-    "duplicates_dropped": 0,
-    "missing_marked": 0,
-    "outliers_marked": 0,
-    "qc_violations_marked": 0,
-    "unit_conversions": 0,
-    "coercion_failures": 0
-  },
-  "artifacts": {
-    "cleaned_data": "/app/output/cleaned_data.csv",
+    "duplicates_dropped": {"<材料 id>": 0},
+    "missing_pattern": {"<材料 id>": {"<字段>": {"missing_rate": 0.0, "n_missing_kept": 0}}},
+    "inputs_sha256": {"<材料 id>": "<sha256>"},
     "change_log": "/app/output/change_log.csv",
     "data_quality": "/app/output/data_quality.md",
-    "analysis_summary": "/app/output/analysis_summary.json",
-    "report": "/app/output/report.md",
-    "figures": ["/app/output/figures/<file>.png"],
-    "environment_log": "/app/output/environment.log"
+    "rules": "MISS-1 缺失只标记不填补；COERCE-1 非数值按缺失留痕；OUTLIER-1 仅标记不删除；DEDUP-1 去重留痕；UNIT-1 按字典换算；QC-1 质控越界仅标记"
   },
   "human_review": [
-    "<必须人工确认的项 1>",
-    "<必须人工确认的项 2>"
-  ]
+    "<必须人工确认的项，如单位未注明、缺失>50%、敏感性结论翻转>"
+  ],
+  "interpretations": {
+    "<分析 id>": {
+      "kind": "describe|compare_groups|correlate|regression|associate",
+      "question": "<任务问题>",
+      "status": "success",
+      "direction": "<方向与估计：组1−组2 差值、效应量、CI、单位>",
+      "magnitude": "<效应量 + CI + 量级粗判>",
+      "uncertainty": "<检验方法、统计量、df、p、CI 宽度、假设检验轨迹>",
+      "boundary": "<适用条件与因果边界>",
+      "caveats": ["<非显著说明 / 非参数口径 / 敏感性分析 / 多重校正>"],
+      "text": "<四要素合并段落>"
+    }
+  },
+  "artifacts": {
+    "analysis_summary.json": "/app/output/analysis_summary.json",
+    "report.md": "/app/output/report.md",
+    "data_quality.md": "/app/output/data_quality.md",
+    "cleaned_data.csv": "/app/output/cleaned_data.csv",
+    "change_log.csv": "/app/output/change_log.csv",
+    "interpretation.json": "/app/output/interpretation.json",
+    "interpretation_draft.md": "/app/output/interpretation_draft.md",
+    "figures": ["/app/output/figures/<file>.png"]
+  },
+  "_meta": {
+    "generator": "finalize.py (research-stats-analysis v2)",
+    "contract_source": "case.json",
+    "total_contract_fields": 0,
+    "matched_contract_fields": 0,
+    "unmatched_contract_fields": [],
+    "field_notes": {"<contract 字段 path>": {"matched": true, "concept": "<匹配语义>", "scope": "summary", "path": ["analyses", "a1", "test", "p"]}}
+  },
+  "_unmatched_contract_keys": []
 }
