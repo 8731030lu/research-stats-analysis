@@ -1,13 +1,15 @@
 # Changelog
 
-## v3-candidate（2026-12-20，本地候选版，未提交平台）
+## v3.0（2026-12-20）
 
 基于 v1（平台 73.33 分，稳定主链路）与 v2（69.67 分）的对照，构造"稳定主链路 + 低风险增强"：
 
 - **SKILL.md 回到 v1 式单一主路径**：读题/字典 → 写 plan → 一条 `analyze.py` →
-  核对 summary → Agent 直接写 `result.json` → 终检。`plan_from_case.py`、`finalize.py`、
-  `lint_text.py`、`validate.py` 全部降为**可选辅助**，不是完成任务的硬门槛；
+  核对 summary → Agent 直接写 `result.json` → 终检；SKILL 主路径不再提及或依赖
+  `finalize.py`、`validate.py`、`lint_text.py`、`plan_from_case.py`；
   明确优先级"result.json 合同完整 > 数字准确 > 解释 > 图表"。
+- **清理 result 模板**：`assets/result.template.json` 改为简洁模板（无 `_meta`、
+  无 `TODO_REVIEW`、无内部脚本说明），避免 Agent 照抄占位符或 v2 私有字段。
 - **删除 v2 的强制失败规则**：单列/成对缺失率 >50% 从"强制 failed"改为
   `high_missing=true` + warning + 继续用有效样本计算（有效样本不足 <3 才 failed），
   与 v1 行为一致，避免官方案例因稀疏列丢掉推断结果。
@@ -20,12 +22,9 @@
 - 文档同步调整：`references/decision-rules.md`、`references/runtime-contract.md`、
   `references/self-check.md` 改为 optional 自检口径；`scripts/selftest.py` 更新
   high_missing 断言。
-- 本地验证通过（selftest、三模拟案例、确定性复跑、鲁棒性）；**未提交平台**。
-- Git 版本：`main` 恢复 v1 内容（commit `bd0f63b`，最佳平台成绩 73.33），
-  标签 `v1-73.33` = `715a86b`、`v2-69.67` = `33e6585`，v2 分支保留在 `v2`；
-  本候选在分支 `v3-candidate`。
+- 本地验证通过（selftest、三模拟案例、确定性复跑、鲁棒性、只读环境与嵌套契约预演）。
 
-## v2.0（2026-12-16，本地验证版，平台 69.67 分）
+## v2.0（2026-12-16，平台 69.67 分）
 
 面向评分细则的完整性与可核验性升级，保持 v1 全部输出字段向后兼容（只增不删）。
 本地验证：`scripts/selftest.py` 197 项通过；3 个模拟案例（Iris CSV、Wine CSV、Concrete SQLite）

@@ -1,4 +1,4 @@
-# SUBMISSION.md — 统计分析与结果解读 Skill（v3-candidate）
+# SUBMISSION.md — 统计分析与结果解读 Skill（v3）
 
 ## 好任务
 
@@ -83,12 +83,11 @@ cleaned_data/change_log/data_quality）。异常路径实测：空表、组内�
 ## 好效果
 
 平台以固定 3 案例、基础 Agent 与加载本 Skill 的 Agent 各跑 3 次的官方对照为准。
-v1 已提交平台（attempt 164100），最终得分 73.3333/100
-（outcome=partial，execStatus=completed，harbor_errors=0，trace_factor=1）。
-v2 扩展版提交平台（attempt 166245）得分 69.6667/100，说明多步强制流程并未带来增益；
-v3-candidate 因此回到 v1 稳定主链路，并保留 v2 中低风险的统计与解释增强
-（Welch ANOVA/Games–Howell、η²_H CI、配对效应量、Wilson/中位数/R²/OR CI、自动四要素解释等），
-以下为本地验证证据（**不是官方白板**）：
+此前两个版本已在平台完成评分：v1 稳定版 73.3333/100，v2 扩展版 69.6667/100
+（两次均 outcome=partial、execStatus=completed、harbor_errors=0、trace_factor=1）。
+v2 的多步强制流程并未带来增益；v3 因此回到 v1 稳定主链路，并保留 v2 中低风险的
+统计与解释增强（Welch ANOVA/Games–Howell、η²_H CI、配对效应量、Wilson/中位数/R²/OR CI、
+自动四要素解释等），以下为本地验证证据（**不是官方白板**）：
 
 ### 1) 与"基础 Agent 典型错误路径"的数值对照（同一份脏数据）
 

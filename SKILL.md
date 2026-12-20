@@ -11,14 +11,14 @@ description: >
   不适用：实验方案设计、样本量估算、机器学习建模、论文写作、数据库运维。
 ---
 
-# 科研数据统计分析与结果解读 Skill（v3-candidate：稳定主链路）
+# 科研数据统计分析与结果解读 Skill
 
 把一份带缺失值、异常值、重复记录的科研数据，按数据字典与任务要求完成
 **描述统计 → 假设检验 → 效应量与置信区间 → 图表 → 结果解释** 的全链条分析，
 输出**可复核、可复跑、数字全部由脚本计算**的结构化结果。本 Skill 面向 Harbor 运行时：
 输入在 `/input/case.json` 与 `task.md`，工作目录 `/app/work`，最终结果写到 `/app/output`。
 **主路径只有一条命令**：`scripts/analyze.py` 一次产出统计结果与可读报告；Agent 读题 →
-写 plan → 跑 analyze → 核对 → 直接写 result.json。其余脚本均为可选辅助，不是完成条件。
+写 plan → 跑 analyze → 核对 → 直接写 result.json。
 
 ## 一条不能违反的底线
 
@@ -100,10 +100,6 @@ description: >
 - `output.digits`、`output.seed`（默认 42）、`output.bootstrap_n`（默认 2000）、
   `output.confidence_level`（默认 0.95）。
 
-*可选辅助*：`scripts/plan_from_case.py --case /input/case.json --out /app/work/plan.json`
-可自动草拟计划并打印 `CLARIFY_QUESTIONS`，必须逐条核对（阈值分组写进 SQL、列联表关闭
-去重、配对键等）；时间紧或输出异常时直接手写 plan。
-
 ### 第 3 步：跑脚本（1 次命令）
 
 ```bash
@@ -128,18 +124,17 @@ python3 /skills/weekly-skill/scripts/analyze.py \
   与 data_quality.md 的对应数字）；加 `case_id` 与诚实字段。模板见
   `assets/result.template.json`。结果解释按 `references/interpretation-guide.md` 撰写，
   可直接引用 `interpretation.json` 的四要素与 caveats。
-- **合同保真优先**：字段名与嵌套结构逐字按 case.json；字段内容多时先写准确摘要再补细节；
-  绝不留空、绝不留 `TODO_REVIEW` 占位符。若合同字段很多，可选运行
-  `scripts/finalize.py --case /input/case.json --out-dir /app/output` 生成草稿，但必须
-  逐字段核对并补填未匹配字段；结构或类型不确定时直接按 summary 手写（主路径不依赖 finalize）。
+- **合同保真优先**：字段名与嵌套结构逐字按 case.json；合同可能是平铺字符串字段、嵌套对象、
+  数组或 JSON Schema `properties`（有 `required` 时同样逐项覆盖）；字段内容多时先写准确摘要
+  再补细节；空字符串模板字段必须填入真实内容，绝不留空、绝不留 TODO/TBD/待填等占位符。
+  每个合同字段的值都要能在 `analysis_summary.json` / `data_quality.md` / `interpretation.json`
+  中找到出处，不得编造数字。
 
 ### 第 6 步：终检（1 次）
 
 按 `references/self-check.md` 逐项检查 result.json 与产物（合同字段齐全、无占位符、
-无编造数字、无凭证泄露），然后结束。**禁止**为凑答案反复换检验方法、多次重跑数据。
-**可选自检**（预算允许时）：运行 `scripts/lint_text.py --path /app/output` 与
-`scripts/validate.py --case /input/case.json --out-dir /app/output`；它们只报告问题，
-不是硬门槛，报错只修真实问题（合同缺字段、数字不一致、禁用表述），不要为通过校验循环消耗预算。
+无编造数字、无凭证泄露），然后结束。**禁止**为凑答案反复换检验方法、多次重跑数据
+（多重比较/方法选择规则见下）。
 
 ## 方法选择规则（摘要；细则与公式见 references/decision-rules.md）
 
@@ -193,8 +188,6 @@ CI 是参数区间，不解释为个体范围；不写"证明"，不把 p=0.04 �
 - Python 3.10+；numpy、scipy（必需）；matplotlib（出图）；pandas（读 xlsx，可选，
   缺失时脚本对 xlsx/csv/sqlite 均有标准库兜底）。运行时 scientific-python 已预装。
 - 脚本不联网、不写原始文件、确定性运行（固定 seed），同输入同版本必得同数字。
-- 可选辅助脚本（主流程不依赖）：`plan_from_case.py`、`finalize.py`、`lint_text.py`、
-  `validate.py`；`selftest.py` 仅供开发自测，不用于正式案例。
 
 ## 最小调用示例
 

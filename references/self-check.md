@@ -1,4 +1,4 @@
-# 终检清单（v3-candidate；主路径逐项核对，validate/lint 为可选自检）
+# 终检清单（v3；主路径逐项核对，validate/lint 为可选自检）
 
 ## 可选自检（预算允许时运行，非硬门槛）
 - [ ] `python3 scripts/lint_text.py --path /app/output` 输出 `LINT_OK`（或修正真实禁用表述）
