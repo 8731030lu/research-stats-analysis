@@ -18,7 +18,7 @@
           "percent": false, "qc_range": [0, null], "qc_note": "体重物理下限 0 g",
           "missing_markers": ["NA"] }
       ],
-      "dedup": { "enabled": true, "keys": [], "keep": "first",
+      "dedup": { "keys": [], "keep": "first",
                  "reason": "数据字典声明每行是一次独立称量，整行完全一致视为重复录入" },
       "drop_columns": []
     }
@@ -35,6 +35,5 @@
     { "id": "f1", "kind": "box", "material": "demo", "var": "weight_g",
       "group_col": "group", "title": "A/B 组体重（g）箱线图" }
   ],
-  "output": { "digits": 3, "seed": 42, "bootstrap_n": 2000,
-              "confidence_level": 0.95, "family_correction": false }
+  "output": { "digits": 3, "seed": 42, "bootstrap_n": 2000 }
 }

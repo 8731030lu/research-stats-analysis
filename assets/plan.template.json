@@ -1,12 +1,10 @@
 {
-  "_comment": "research-stats-analysis v2 计划模板。通常先运行 scripts/plan_from_case.py 生成草稿，再按 clarify_questions 与本模板核对/补全。",
   "case_id": "<case.json 的 case_id>",
   "title": "<本案例分析标题，含研究问题>",
-  "clarify_questions": [],
   "materials": [
     {
       "id": "main",
-      "path": "<材料路径，绝对或相对 plan.json 所在目录>",
+      "path": "<材料路径，绝对或相对 /input>",
       "kind": "csv|tsv|xlsx|sqlite",
       "sep_hint": null,
       "encoding_hint": null,
@@ -16,7 +14,7 @@
         {
           "raw": "<原列名>",
           "field": "<规范字段名>",
-          "type": "numeric|categorical|date",
+          "type": "numeric|categorical|date|ignore",
           "unit": "<单位，未知则 null>",
           "unit_note": "<单位口径说明；unit 为 null 时必填>",
           "convert_factor": null,
@@ -28,10 +26,9 @@
         }
       ],
       "dedup": {
-        "enabled": true,
-        "keys": ["<主键字段或行身份；留空=整行完全一致判重>"],
+        "keys": ["<主键字段或行身份，空数组=整行一致>"],
         "keep": "first",
-        "reason": "<去重理由与依据（引用字典/case 说明）；列联表等重复组合合法的数据用 enabled=false 或 keep=all 关闭去重>"
+        "reason": "<去重理由与依据（引用字典/case 说明）>"
       },
       "drop_columns": []
     }
@@ -41,9 +38,7 @@
       "id": "q1",
       "material": "main",
       "sql": "SELECT ... FROM ... WHERE ...",
-      "dedup_keys": null,
-      "dedup_reason": "<查询结果去重口径；自增主键列不参与判重>",
-      "note": "<查询目的与口径；派生列（如分组 CASE WHEN）直接写进 SQL 并用 AS 命名>"
+      "note": "<查询目的与口径>"
     }
   ],
   "analyses": [
@@ -62,11 +57,12 @@
       "material": "main",
       "var": "<字段>",
       "group_col": "<分组字段>",
-      "groups": ["<组1>", "<组2>"],
+      "groups": ["<组1>", "<组2>", "<组3>"],
       "paired": false,
       "pair_col": null,
       "alpha": 0.05,
-      "note": "<任务问题原文摘录；配对设计填写 pair_col 与 groups=[前,后]>"
+      "correction": "holm",
+      "note": "<任务问题原文摘录>"
     },
     {
       "id": "a3",
@@ -104,8 +100,6 @@
   "output": {
     "digits": 3,
     "seed": 42,
-    "bootstrap_n": 2000,
-    "confidence_level": 0.95,
-    "family_correction": false
+    "bootstrap_n": 2000
   }
 }
