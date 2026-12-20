@@ -1,6 +1,31 @@
 # Changelog
 
-## v2.0（2026-12-16，未提交平台；本地验证版）
+## v3-candidate（2026-12-20，本地候选版，未提交平台）
+
+基于 v1（平台 73.33 分，稳定主链路）与 v2（69.67 分）的对照，构造"稳定主链路 + 低风险增强"：
+
+- **SKILL.md 回到 v1 式单一主路径**：读题/字典 → 写 plan → 一条 `analyze.py` →
+  核对 summary → Agent 直接写 `result.json` → 终检。`plan_from_case.py`、`finalize.py`、
+  `lint_text.py`、`validate.py` 全部降为**可选辅助**，不是完成任务的硬门槛；
+  明确优先级"result.json 合同完整 > 数字准确 > 解释 > 图表"。
+- **删除 v2 的强制失败规则**：单列/成对缺失率 >50% 从"强制 failed"改为
+  `high_missing=true` + warning + 继续用有效样本计算（有效样本不足 <3 才 failed），
+  与 v1 行为一致，避免官方案例因稀疏列丢掉推断结果。
+- **兼容性加固**：`games_howell` 在旧版 scipy 无 `studentized_range` 时降级为
+  t 分布 Bonferroni 近似（`q = √2·t`），避免 k 组方差不齐路径崩溃。
+- **保留 v2 的统计与解释增强**（Welch ANOVA+Games–Howell、η²_H/ε²/Dunn 效应量、
+  配对 dz/rank-biserial/HL CI、Wilson/中位数/R²/OR/Cramér's V CI、CI–p 一致性核对、
+  自动四要素解释、lint 规则、xlsx 标准库兜底、输入 SHA-256 等），但不再要求 Agent
+  走多步强制流水线。
+- 文档同步调整：`references/decision-rules.md`、`references/runtime-contract.md`、
+  `references/self-check.md` 改为 optional 自检口径；`scripts/selftest.py` 更新
+  high_missing 断言。
+- 本地验证通过（selftest、三模拟案例、确定性复跑、鲁棒性）；**未提交平台**。
+- Git 版本：`main` 恢复 v1 内容（commit `bd0f63b`，最佳平台成绩 73.33），
+  标签 `v1-73.33` = `715a86b`、`v2-69.67` = `33e6585`，v2 分支保留在 `v2`；
+  本候选在分支 `v3-candidate`。
+
+## v2.0（2026-12-16，本地验证版，平台 69.67 分）
 
 面向评分细则的完整性与可核验性升级，保持 v1 全部输出字段向后兼容（只增不删）。
 本地验证：`scripts/selftest.py` 197 项通过；3 个模拟案例（Iris CSV、Wine CSV、Concrete SQLite）

@@ -1,4 +1,4 @@
-# SUBMISSION.md — 统计分析与结果解读 Skill（v2）
+# SUBMISSION.md — 统计分析与结果解读 Skill（v3-candidate）
 
 ## 好任务
 
@@ -10,7 +10,7 @@
 多重比较不校正、代码换台机器就因包版本报错。数字出得来，但数字不可信、
 不可复核，进不了科研流程。本作品把"从脏数据到可复核统计结论"的全链条做成
 一个确定性、可复跑的 Skill：假设检验前先做假设检验的假设检查，结论绑定效应量与
-置信区间，每个数字都能沿规则追溯到原始行，提交前由脚本自动对账与拦截禁用表述。
+置信区间，每个数字都能沿规则追溯到原始行，提交前可按需用脚本自检合同完整性与禁用表述。
 
 ## 好作品
 
@@ -22,29 +22,31 @@
 **怎么用**（评测方把 Skill 装在 `/skills/weekly-skill`，运行时输入
 `/input/case.json` 与材料）：
 
-1. Agent 读 `case.json`、任务与数据字典；跑
-   `python3 scripts/plan_from_case.py --case /input/case.json --out /app/work/plan.json`
-   自动 profile 材料并得到草稿计划与 `clarify_questions`（阈值分组、单位、配对键、
-   列联表关闭去重等逐条确认后写入 plan；结构见 `assets/plan.template.json`）。
+1. Agent 读 `case.json`、任务与数据字典，按 `assets/plan.template.json` 手写
+   `/app/work/plan.json`（字段口径、单位、缺失约定、主键/去重、分析清单）。
+   可选：用 `python3 scripts/plan_from_case.py --case /input/case.json --out /app/work/plan.json`
+   生成草稿并逐条核对 `clarify_questions`（阈值分组、单位、配对键、列联表关闭去重等）。
 2. 跑一条命令：
    `python3 scripts/analyze.py --plan /app/work/plan.json --work /app/work --out /app/output`
    一次产出：清洗表（`_src_row`+状态标签）、行级变更日志、字段级质量报告（含 SHA-256、
    重复组、缺失率）、全部分析结果（`analysis_summary.json`）、自动解释
    （`interpretation.json`/`interpretation_draft.md`）、人可读报告、图（PNG 150dpi）、
-   环境版本记录。数据库材料由 `plan_from_case.py`/`db_probe.py` 只读探查，查询结果
-   自动成为可分析材料。
-3. 跑 `python3 scripts/finalize.py --case /input/case.json --out-dir /app/output`：
-   按 output_contract 字段名语义（平铺、嵌套、中文键、JSON Schema）自动回填
-   `result.json`，写入诚实字段与 `_meta` 来源指针；若有未匹配字段，按打印的
-   `TODO_REVIEW` 键从 summary 补填真实值（不得编造）。
-4. 跑 `python3 scripts/lint_text.py --path /app/output` 与
-   `python3 scripts/validate.py --case /input/case.json --out-dir /app/output`：
-   必须看到 `LINT_OK` 与 `VALIDATION_OK ... failures=0`（八类检查：FILES/CASE_ID/
-   CONTRACT/PLACEHOLDER/HONEST/SOURCES/CONSISTENCY/LINT），否则修复后重跑。
+   环境版本记录。数据库材料由 `db_probe.py`（或可选的 `plan_from_case.py`）只读探查，
+   查询结果自动成为可分析材料。
+3. Agent 读 `analysis_summary.json` / `data_quality.md`（可参考 `interpretation.json`），
+   直接把 output_contract 全部字段 + `case_id` + 诚实字段写入 `result.json`。
+   可选：合同字段很多时用 `python3 scripts/finalize.py --case /input/case.json --out-dir /app/output`
+   生成草稿，但必须逐字段核对并补填未匹配字段（不得残留 `TODO_REVIEW`）。
+4. 可选自检（预算允许时）：
+   `python3 scripts/lint_text.py --path /app/output` 与
+   `python3 scripts/validate.py --case /input/case.json --out-dir /app/output`；
+   它们只报告问题，不是完成任务的硬门槛；若报错只修真实问题（合同缺字段、数字不一致、
+   禁用表述），不要为通过校验反复循环消耗预算。
 
 **关键流程与规则**（细节见 `references/decision-rules.md`）：
 
-- 缺失值只标记、不填补，单列缺失率 >50% 强制不做该列推断并进 human_review；
+- 缺失值只标记、不填补，单列/成对缺失率 >50% 标记 `high_missing` + warning 并继续用
+  有效样本计算（有效样本不足才 failed），解释中注明不确定性；
   异常值用 Tukey 1.5×IQR + 3×MAD 标记、不删除，并自动给出"剔除异常"的敏感性对照，
   显著性结论翻转写入 human_review；重复记录按主键/整行去重并记录理由、重复组数与行号，
   列联表等合法重复可显式关闭去重。
@@ -63,9 +65,9 @@
 - 解释自动生成四要素（方向/大小/确定度/边界）+ caveats（非显著、非参数口径、
   敏感性翻转、多重校正）+ 固定口径句"CI 是总体参数的区间估计，不是个体取值范围"；
   `lint_text.py` 拦截"证明/有效/接近显著/95% 的个体/无显著差异即无差异"等表述。
-- `validate.py` 的 SOURCES 检查把 result.json 中带指针的字段与 summary/interpretation
+- 可选 `validate.py` 的 SOURCES 检查把 result.json 中带指针的字段与 summary/interpretation
   逐值对账（容差 1e-9），手改数字会被拦截；`_meta.unmatched_contract_fields`
-  确保合同字段不遗漏。
+  提示未匹配合同字段（默认主路径由 Agent 直接手写 result.json，不依赖该脚本）。
 
 **适用条件**：单因素组间比较（2 组或 k 组、独立或配对）、描述统计、相关/简单
 线性回归、二维列联表、CSV/TSV/XLSX/SQLite 输入、带数据字典的科研数据任务。
@@ -75,7 +77,7 @@ frontmatter 与正文）。
 **运行稳定性与异常处理**：确定性运行（固定 seed，无网络，不写输入文件）；同输入
 同版本重跑 7 个产物逐字节一致（summary/report/interpretation_draft/interpretation/
 cleaned_data/change_log/data_quality）。异常路径实测：空表、组内方差为零、n<3、
-单列缺失>50%、文件缺失、数据库缺失、无 pandas 读取 xlsx（标准库兜底，与 pandas
+单列缺失>50%（标记 high_missing 并继续）、文件缺失、数据库缺失、无 pandas 读取 xlsx（标准库兜底，与 pandas
 结果逐值一致）均不崩溃，按 status=partial/failed + 原因与定位输出。
 
 ## 好效果
@@ -83,9 +85,10 @@ cleaned_data/change_log/data_quality）。异常路径实测：空表、组内�
 平台以固定 3 案例、基础 Agent 与加载本 Skill 的 Agent 各跑 3 次的官方对照为准。
 v1 已提交平台（attempt 164100），最终得分 73.3333/100
 （outcome=partial，execStatus=completed，harbor_errors=0，trace_factor=1）。
-v2 针对评分细则补齐了合同自动回填、解释自动生成与 lint、提交前验证、Welch ANOVA/
-Games–Howell、η²_H CI、配对效应量、Wilson/中位数/R²/OR CI 等，以下为本地验证证据
-（**不是官方白板**）：
+v2 扩展版提交平台（attempt 166245）得分 69.6667/100，说明多步强制流程并未带来增益；
+v3-candidate 因此回到 v1 稳定主链路，并保留 v2 中低风险的统计与解释增强
+（Welch ANOVA/Games–Howell、η²_H CI、配对效应量、Wilson/中位数/R²/OR CI、自动四要素解释等），
+以下为本地验证证据（**不是官方白板**）：
 
 ### 1) 与"基础 Agent 典型错误路径"的数值对照（同一份脏数据）
 
@@ -102,7 +105,7 @@ Games–Howell、η²_H CI、配对效应量、Wilson/中位数/R²/OR CI 等，
 - `scripts/selftest.py` 197 项自测：12+ 统计分支用 scipy/手写独立公式逐值对账
   （含 Welch ANOVA 的 F/df/p、Games–Howell q 检验与 CI、Dunn z/p/Holm、配对 dz CI、
   HL 位移、Wilson CI、中位数 bootstrap CI、OR Woolf CI、Cramér's V、R²），
-  并验证去重/异常/高缺失强制失败、解释四要素、lint、确定性复跑哈希一致、
+  并验证去重/异常/高缺失标记与继续计算、解释四要素、lint、确定性复跑哈希一致、
   平铺/嵌套/中文键/JSON Schema 四种合同 100% 回填 + validate 通过 + 篡改数字被 SOURCES 拦截。
 - `plan_from_case.py` 自动计划与人工计划在 3 个模拟案例（Iris/Wine/Concrete SQLite）
   上数值完全一致。

@@ -22,13 +22,12 @@
 同一 plan.json、同一输入文件、同版本、同 seed 重跑，`analysis_summary.json`、
 `report.md`、`interpretation.json`、`interpretation_draft.md`、`cleaned_data.csv`、
 `change_log.csv`、`data_quality.md` 逐字节一致（确定性；时间戳只在 environment.log）。
-校验方法：
+可选自检（非硬门槛）：
 
-1. `python3 scripts/lint_text.py --path /app/output` → `LINT_OK`；
-2. `python3 scripts/validate.py --case /input/case.json --out-dir /app/output` →
-   `VALIDATION_OK ... failures=0`（SOURCES 会把 result.json 中带指针的字段与 summary
-   逐值对账，防止手改数字）；
-3. 再按 `references/self-check.md` 逐项检查。
+1. `python3 scripts/lint_text.py --path /app/output`（禁用表述扫描）；
+2. `python3 scripts/validate.py --case /input/case.json --out-dir /app/output`
+   （SOURCES 把 result.json 中带指针的字段与 summary 逐值对账，防止手改数字）；
+3. 按 `references/self-check.md` 逐项检查合同字段与产物。
 
 ## 与正式案例的关系
 

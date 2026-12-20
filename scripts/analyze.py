@@ -331,6 +331,8 @@ def games_howell(groups, gnames, alpha=0.05):
     ns = [len(a) for a in arrs]
     means = [float(a.mean()) for a in arrs]
     vars_ = [float(a.var(ddof=1)) for a in arrs]
+    sr = getattr(st, "studentized_range", None)
+    m_pairs = k * (k - 1) // 2
     out = []
     for i in range(k):
         for j in range(i + 1, k):
@@ -343,8 +345,14 @@ def games_howell(groups, gnames, alpha=0.05):
             df = (vars_[i] / ns[i] + vars_[j] / ns[j]) ** 2 / den if den > 0 else float("inf")
             diff = means[i] - means[j]
             q = abs(diff) / se
-            p = float(st.studentized_range.sf(q, k, df))
-            qcrit = float(st.studentized_range.ppf(1 - alpha, k, df))
+            if sr is not None:
+                p = float(sr.sf(q, k, df))
+                qcrit = float(sr.ppf(1 - alpha, k, df))
+            else:
+                # older scipy fallback: t-based Bonferroni approximation (q = sqrt(2)*t)
+                tval = q / math.sqrt(2.0)
+                p = float(min(1.0, m_pairs * 2.0 * st.t.sf(tval, df)))
+                qcrit = float(st.t.ppf(1.0 - alpha / (2.0 * m_pairs), df) * math.sqrt(2.0))
             out.append({"g1": str(gnames[i]), "g2": str(gnames[j]),
                         "mean_diff": diff, "q": float(q), "p_games_howell": p,
                         "df": float(df),
@@ -1368,10 +1376,8 @@ def analysis_compare(a, materials, warnings, digits, conf=0.95, seed=42, bootstr
                          "n_missing_after_dedup": n_var_missing}
     if kept_all and (n_var_missing / len(kept_all)) > 0.5:
         result["high_missing"] = True
-        result["status"] = "failed"
-        result["reason"] = ("变量 %s 去重后缺失率 %.1f%% > 50%%，按规则不做推断统计"
-                            % (var, 100.0 * n_var_missing / len(kept_all)))
-        return result
+        warnings.append("compare %s: 变量 %s 去重后缺失率 %.1f%% > 50%%，仅用有效样本计算，结果不确定性高"
+                        % (a.get("id"), var, 100.0 * n_var_missing / len(kept_all)))
 
     subsets = {}
     for g in gvals:
@@ -1562,10 +1568,9 @@ def analysis_correlate(a, materials, warnings, digits, conf=0.95, seed=42, boots
                           "n_valid_pairs": len(kept) - n_incomplete,
                           "n_excluded_incomplete": n_incomplete}}
     if kept and n_incomplete / len(kept) > 0.5:
-        result.update({"status": "failed", "high_missing": True,
-                       "reason": "x/y 成对缺失比例 %.1f%% > 50%%，按规则不做推断统计"
-                                 % (100.0 * n_incomplete / len(kept))})
-        return result
+        result["high_missing"] = True
+        warnings.append("correlate/regress %s: x/y 成对缺失比例 %.1f%% > 50%%，仅用有效成对样本计算，结果不确定性高"
+                        % (a.get("id"), 100.0 * n_incomplete / len(kept)))
     pairs = [(r[xf], r[yf]) for r in rows if r.get("_keep", True)
              and r.get(xf) is not None and r.get(yf) is not None]
     n = len(pairs)
@@ -1648,10 +1653,9 @@ def analysis_regress(a, materials, warnings, digits, conf=0.95, seed=42, bootstr
                           "n_valid_pairs": len(kept) - n_incomplete,
                           "n_excluded_incomplete": n_incomplete}}
     if kept and n_incomplete / len(kept) > 0.5:
-        result.update({"status": "failed", "high_missing": True,
-                       "reason": "x/y 成对缺失比例 %.1f%% > 50%%，按规则不做推断统计"
-                                 % (100.0 * n_incomplete / len(kept))})
-        return result
+        result["high_missing"] = True
+        warnings.append("correlate/regress %s: x/y 成对缺失比例 %.1f%% > 50%%，仅用有效成对样本计算，结果不确定性高"
+                        % (a.get("id"), 100.0 * n_incomplete / len(kept)))
     pairs = [(r[xf], r[yf]) for r in rows if r.get("_keep", True)
              and r.get(xf) is not None and r.get(yf) is not None]
     n = len(pairs)

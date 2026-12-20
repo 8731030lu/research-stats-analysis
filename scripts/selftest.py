@@ -747,11 +747,13 @@ def main():
     H.check("const flagged constant", a17["overall"].get("constant") is True, a17["overall"].get("constant"))
     H.check("const mean_ci None", a17["overall"].get("mean_ci_lo") is None)
 
-    # ---------------- a18 high missing forced failure / a19 flag ----------------
+    # ---------------- a18 high missing flag (soft: flag + warn, still compute) / a19 flag ----------------
     a18 = A["a18"]
-    H.check("high_missing compare failed", a18.get("status") == "failed" and a18.get("high_missing") is True,
+    H.check("high_missing compare flagged+computed",
+            a18.get("status") == "success" and a18.get("high_missing") is True,
             (a18.get("status"), a18.get("reason")))
-    H.check("high_missing compare reason", "缺失率" in (a18.get("reason") or ""), a18.get("reason"))
+    H.check("high_missing compare warning", any("缺失率" in w and "a18" in w for w in summary["warnings"]),
+            [w for w in summary["warnings"] if "缺失率" in w][:3])
     a19 = A["a19"]
     H.check("high_missing describe flagged", a19.get("status") == "success" and a19.get("high_missing") is True,
             (a19.get("status"), a19.get("high_missing")))

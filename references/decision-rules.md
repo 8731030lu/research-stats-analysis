@@ -12,7 +12,7 @@ report/summary 中所有数字由脚本按本文件口径计算。所有检验�
 | 方差齐性 | Levene, 中位数中心 (`levene(center='median')`) | p<α → 拒绝齐性 | 仅用于参数路径的 Student/ANOVA/Welch ANOVA 选择 |
 | 异常值 | Tukey 1.5×IQR 界 + 3×MAD | 超界仅**标记** | 不自动删除；剔除只作为敏感性分析 |
 | 重复记录 | 按主键或整行完全一致 | 去重策略由 plan 的 `dedup` 决定 | 未说明时整行重复默认 keep first 并标注待确认；列联表等合法重复用 `enabled=false` 或 `keep="all"` 关闭 |
-| 缺失率 | 单列 `n_missing_kept/rows_after_dedup` | >50% → 该列推断**强制失败**（描述仍可出并标记 `high_missing`） | 写 `human_review` |
+| 缺失率 | 单列/成对 `missing_rate` | >50% → 标记 `high_missing=true` + warning，仍用有效样本计算并在解释中注明不确定性；有效样本不足(<3)才 failed | 写 `human_review`/`uncertainty` |
 | 常数列 | 有效值全部相等 | 描述 success 并标 `constant=true`；比较/相关不进行推断 | 均值/差值 CI 置空 |
 
 ## 2. 两组独立样本比较（compare_groups, k=2, paired=false）

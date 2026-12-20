@@ -33,11 +33,10 @@
 ## result.json 硬性要求
 
 1. 包含 case.json `output_contract` 的**全部字段**，字段名逐一对应、**原样回填**，
-   值为实际计算结果。`finalize.py` 按字段名语义自动映射（中英文、嵌套对象、list、
-   JSON Schema properties/required 均支持），并在 `_meta.field_notes` 记录每个字段
-   的来源指针（summary 或 interpretation 的 JSON 路径）；`_meta.unmatched_contract_fields`
-   列出未自动匹配字段，对应值写成 `TODO_REVIEW: ...`，必须由 Agent 依据
-   `analysis_summary.json` 补填（不得编造）。
+   值为实际计算结果。默认由 Agent 读 `analysis_summary.json` 直接组织并写入；
+   可选辅助 `finalize.py` 按字段名语义生成草稿（中英文、嵌套对象、list、JSON Schema
+   均支持），并在 `_meta.field_notes` 记录来源指针，但草稿中未匹配字段的 `TODO_REVIEW`
+   必须由 Agent 依据 `analysis_summary.json` 补填或直接手写替换（不得编造、不得残留）。
 2. 顶层必含 `case_id`（取 case.json 的 case_id）。
 3. 必含诚实字段：`status`（success/partial/failed）、`status_reason`、`sources`
    （材料路径、sha256、行数）、`uncertainty[]`、`limitations[]`、`change_summary`、
@@ -46,10 +45,12 @@
 5. 部分完成必须写明完成了什么、缺什么、为什么；不得伪造缺失的软件状态或科学数据。
 6. 材料缺失、无法判断、运行失败分别说明（见 SKILL.md 异常处理表）。
 
-## 提交前验证（validate.py）
+## 可选自检（lint_text.py / validate.py，非硬门槛）
 
+预算允许时运行
+`python3 $SKILL/scripts/lint_text.py --path /app/output` 与
 `python3 $SKILL/scripts/validate.py --case /input/case.json --out-dir /app/output`
-必须输出 `VALIDATION_OK ... failures=0`。检查：
+自检；它们仅报告问题，不改变主流程的完成条件。`validate.py` 检查：
 - FILES：result/summary 可解析，report/data_quality/cleaned_data/change_log 非空，
   图文件存在；
 - CASE_ID：result.case_id 与 case.json 一致；

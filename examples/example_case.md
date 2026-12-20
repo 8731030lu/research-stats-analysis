@@ -28,21 +28,18 @@
 数据字典要点（虚构）：`group` 为分组（A/B），`weight_g` 为体重（g），
 空单元格与 `NA` 表示缺失，`weight_g<=0` 视为非法录入。
 
-## 调用流程（评测 Agent 按 SKILL.md 第 0–7 步执行）
+## 调用流程（评测 Agent 按 SKILL.md 第 0–6 步执行）
 
-1. 读 `/input/case.json`、`task.md` 与字典。
-2. 草拟计划：
-   `python3 /skills/weekly-skill/scripts/plan_from_case.py --case /input/case.json --out /app/work/plan.json`
-   逐条处理打印的 `CLARIFY_QUESTIONS` 后按 `example_plan.json` 核对 plan。
-3. 跑统计：
+1. 读 `/input/case.json`、`task.md` 与字典，按 `assets/plan.template.json` 写 `/app/work/plan.json`
+   （可用 `plan_from_case.py` 生成草稿并逐条核对 `CLARIFY_QUESTIONS`）。
+2. 跑统计：
    `python3 /skills/weekly-skill/scripts/analyze.py --plan /app/work/plan.json --work /app/work --out /app/output`
-4. 读 `/app/output/analysis_summary.json`、`data_quality.md`、`interpretation.json` 核对数字。
-5. 回填 result.json：
-   `python3 /skills/weekly-skill/scripts/finalize.py --case /input/case.json --out-dir /app/output`
-   （未匹配字段按 TODO_REVIEW 提示从 summary 补填）。
-6. 解释润色与 `python3 /skills/weekly-skill/scripts/lint_text.py --path /app/output`（须 `LINT_OK`）。
-7. 提交门槛：`python3 /skills/weekly-skill/scripts/validate.py --case /input/case.json --out-dir /app/output`
-   须 `VALIDATION_OK ... failures=0`。
+3. 读 `/app/output/analysis_summary.json`、`data_quality.md`、`interpretation.json` 核对数字。
+4. Agent 直接写 `result.json`（回填 output_contract 全部字段 + case_id + 诚实字段）。
+   可选：用 `finalize.py` 生成草稿并逐字段补填（不得残留 TODO_REVIEW）。
+5. 可选自检：`lint_text.py --path /app/output` 与
+   `validate.py --case /input/case.json --out-dir /app/output`（非硬门槛，报错只修真实问题）。
+6. 终检后结束。
 
 ## 示意输出（虚构数字，标明朝向与结构）
 

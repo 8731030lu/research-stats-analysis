@@ -1,14 +1,12 @@
-# 终检清单（v2；先跑 validate.py，再逐项核对）
+# 终检清单（v3-candidate；主路径逐项核对，validate/lint 为可选自检）
 
-## 自动门槛
+## 可选自检（预算允许时运行，非硬门槛）
+- [ ] `python3 scripts/lint_text.py --path /app/output` 输出 `LINT_OK`（或修正真实禁用表述）
 - [ ] `python3 scripts/validate.py --case /input/case.json --out-dir /app/output`
-      输出 `VALIDATION_OK ... failures=0`（FILES/CASE_ID/CONTRACT/PLACEHOLDER/HONEST/
-      SOURCES/CONSISTENCY/LINT 八类检查全过）
-- [ ] `python3 scripts/lint_text.py --path /app/output` 输出 `LINT_OK`
-- [ ] `finalize.py` 输出 `FINALIZE_OK matched=M/N`；若 N<M，`_unmatched_contract_keys`
-      已清空（无 `TODO_REVIEW` 残留）
+      无 FAIL（FILES/CASE_ID/CONTRACT/PLACEHOLDER/HONEST/SOURCES/CONSISTENCY/LINT）
+- [ ] 若用了 `finalize.py` 草稿：未匹配字段已由 Agent 补填，无 `TODO_REVIEW` 残留
 
-## 契约类
+## 契约类（最高优先）
 - [ ] result.json 含 output_contract 的每个字段，字段名与 case.json 逐一对应（嵌套/列表
       结构按 case 要求还原）
 - [ ] 顶层有 `case_id`，值与 case.json 一致；`confidence_level` 与 plan 一致
@@ -37,8 +35,8 @@
 
 ## 诚实类
 - [ ] 假设检验失败、非参数降级、Welch ANOVA/Games–Howell、CLT 依据均已写明
-- [ ] 缺失只标记未填补（>50% 已强制不做推断并进 human_review）；异常只标记未删除；
-      敏感性对照（主分析 vs 剔除异常）已呈现，显著性翻转已进 human_review
+- [ ] 缺失只标记未填补（>50% 已标 high_missing + warning 并在解释中注明不确定性）；
+      异常只标记未删除；敏感性对照（主分析 vs 剔除异常）已呈现，显著性翻转已进 human_review
 - [ ] 常数列、近重复、单位不明、去重假设、跨分析校正（如启用）均已列明
 - [ ] 配对不可配对剔除、列联表关闭去重等口径已说明
 - [ ] 查询失败/材料缺失如实说明，未补造数据
