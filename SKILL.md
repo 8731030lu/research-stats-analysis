@@ -17,11 +17,8 @@ description: >
 **描述统计 → 假设检验 → 效应量与置信区间 → 图表 → 结果解释** 的全链条分析，
 输出**可复核、可复跑、数字全部由脚本计算**的结构化结果。本 Skill 面向 Harbor 运行时：
 输入在 `/input/case.json` 与 `task.md`，工作目录 `/app/work`，最终结果写到 `/app/output`。
-
-**主路径只有一条命令**：`scripts/analyze.py` 一次产出全部统计结果与可读报告；
-Agent 读题 → 写 plan → 跑 analyze → 核对 → 写 result.json。其余脚本（计划草拟、合同草稿、
-lint、validate）均为可选辅助，不改变主路径的完成条件。**先保证 result.json 合同字段
-100% 完整，再谈扩展。**
+**主路径只有一条命令**：`scripts/analyze.py` 一次产出统计结果与可读报告；Agent 读题 →
+写 plan → 跑 analyze → 核对 → 直接写 result.json。其余脚本均为可选辅助，不是完成条件。
 
 ## 一条不能违反的底线
 
@@ -30,21 +27,18 @@ lint、validate）均为可选辅助，不改变主路径的完成条件。**先
    没依据的分析等于编数。
 2. **缺失值只标记、不填补。** 禁止按均值/中位数/0 填补；禁止把缺失当 0 参与统计。
    区分"未记录/低于检出限/占位符"并报告各类数量。每个统计量的口径（n、缺失剔除数）
-   必须写清；单列/成对缺失率 >50% 时脚本会标记 `high_missing` 并写 warning，
-   解释中注明该分析基于少量有效样本、结论不确定性高。
+   必须写清；单列/成对缺失率 >50% 时脚本标 `high_missing` 并写 warning，仍用有效样本
+   计算，解释中注明不确定性；有效样本不足时才 failed。
 3. **异常值只标记、不删除。** 用 Tukey 1.5×IQR 与 3×MAD 规则标记，保留在原位参与
-   主分析，并在报告说明；确需敏感性分析时，补一份"剔除后"结果作为对照，不替换主结果；
-   若主分析与敏感性结论显著性翻转，必须写入 human_review。
+   主分析，并在报告说明；确需敏感性分析时，补一份"剔除后"结果作为对照，不替换主结果。
 4. **重复记录必须交代。** 按主键或整行完全一致识别重复，去重策略（keep first/全部保留）
-   依据 case 说明确定并记录理由与删除行号；列联表等每行一次观测的数据可
-   `dedup.enabled=false` 或 `keep="all"` 关闭整行去重；样本量前后必须一致可对账。
+   依据 case 说明确定并记录理由与删除行号；样本量前后必须一致可对账。
 5. **检验方法由数据决定，不由习惯决定。** 每次比较前先做正态性(Shapiro–Wilk)与
    方差齐性(Levene)，按 `references/decision-rules.md` 的决策表选择检验；
-   两组以上一律整体检验+事后多重比较（Holm/Tukey/Games–Howell 校正），禁止把 k 组塞进两样本 t。
+   两组以上一律整体检验+事后多重比较（Holm/Tukey 校正），禁止把 k 组塞进两样本 t。
 6. **每个结论必须带效应量与置信区间。** p 值不是结论的全部；给出与设计匹配的
-   效应量（Cohen's d/Hedges g、η²/ω²、η²_H/ε²、rank-biserial、Cramér's V、OR、R²、斜率等）
-   及其 CI，给出均值差/中位数位移与 CI，并说明区间含义（总体参数区间，不是个体范围）。
-   置信水平由 `output.confidence_level`（默认 0.95）贯通。
+   效应量（Cohen's d/Hedges g、η²/ω²、rank-biserial、Cramér's V）及其 95% CI，
+   给出均值差/中位数位移与 95% CI，并说明区间含义（总体参数区间，不是个体范围）。
 7. **报告里的每个数字都来自脚本输出，不手写。** 统计量、自由度、p、效应量、CI
    一律从 `/app/output/analysis_summary.json` 引用。result.json 回填 output_contract
    的**全部字段** + `case_id`，另含 status/sources/uncertainty/change_summary。
@@ -60,28 +54,31 @@ lint、validate）均为可选辅助，不改变主路径的完成条件。**先
 - 材料文件：数据表（CSV/TSV/XLSX）、SQLite 数据库、数据字典/字段说明。
   位置以 case.json 与 `environment/resources.yaml` 为准。
 
-输出（全部写 `/app/output`，由 `analyze.py` 一次生成）：
+输出（全部写 `/app/output`）：
 
+- `result.json`：**由 Agent 写入**；case.json 的 `output_contract` 每个字段**原样回填**
+  + `case_id`；另含 `status`(success/partial/failed 及原因)、`sources`、`uncertainty`、
+  `change_summary`、`artifacts`、`human_review`。不得伪造缺失的软件状态或科学数据。
+- `cleaned_data.csv`：规范字段名数据表 + `_src_row`（来源行号）+ `_row_status`
+  （ok/missing/outlier/qc_violation/duplicate/coerced/converted 等标签）。
+- `change_log.csv`：行级变更记录（field, src_row, original, new, action, reason, rule）。
+- `data_quality.md`：字段级质量报告（缺失/异常/重复/强制转换/单位换算条数，全部脚本计算）。
 - `analysis_summary.json`：全部统计结果（方法选择轨迹、检验统计量、p、效应量、CI、
   敏感性、一致性核对、n_chain、图）。
 - `interpretation.json` / `interpretation_draft.md`：逐分析四要素（方向/大小/确定度/边界）
-  与 caveats 的自动草案 + 固定 CI 口径句，可直接引用或润色。
+  与 caveats 自动草案 + CI 口径句，可直接引用或润色。
 - `report.md`：人可读分析报告（数字引用 summary，含结论草稿与"待人工确认"清单）。
-- `data_quality.md`：字段级质量报告（缺失/异常/重复/强制转换/换算条数，全部脚本计算）。
-- `cleaned_data.csv`：规范字段名数据表 + `_src_row` + `_row_status`。
-- `change_log.csv`：行级变更记录（field, src_row, original, new, action, reason, rule）。
 - `figures/*.png`：150 dpi 统计图，标题注明字段、单位、样本量。
-- `result.json`：**由 Agent 写**（见第 5 步），不是 analyze.py 的产物。
-- `environment.log`：Python/库版本、seed、运行时间与命令行。
 
-## 工作流程（主路径 0–6 步，控制请求预算）
+## 工作流程（严格按序，控制请求预算）
 
 ### 第 0 步：定位文件（1–2 次工具调用）
 
 - 读 `/input/case.json`、`task.md`；列出 case.json 声明的材料路径并读实际文件
   （数据表看头部即可，字典必须完整读）。
 - 本 Skill 脚本与 SKILL.md 同目录（评测方装于 `/skills/weekly-skill`），
-  路径记为 `$SKILL`；先 `ls $SKILL/scripts` 确认 `analyze.py` 存在且可运行。
+  用相对本文件路径解析 `scripts/analyze.py`、`scripts/db_probe.py`；先 `ls` 确认。
+- 确认 `python3 -c "import numpy, scipy"` 可用；记下输出中 numpy/scipy 版本。
 
 ### 第 1 步：读数据字典（1–2 次）
 
@@ -103,10 +100,9 @@ lint、validate）均为可选辅助，不改变主路径的完成条件。**先
 - `output.digits`、`output.seed`（默认 42）、`output.bootstrap_n`（默认 2000）、
   `output.confidence_level`（默认 0.95）。
 
-**可选辅助**：时间允许时可用 `scripts/plan_from_case.py --case /input/case.json --out /app/work/plan.json`
-自动 profile 并草拟计划，但会打印 `CLARIFY_QUESTIONS`；必须逐条核对（阈值分组要在 SQL 写
-`CASE WHEN ... AS group`、列联表关闭去重、配对键等）。自动计划只是草稿，不得盲信；
-若时间紧或输出异常，直接按本步骤手写 plan。
+*可选辅助*：`scripts/plan_from_case.py --case /input/case.json --out /app/work/plan.json`
+可自动草拟计划并打印 `CLARIFY_QUESTIONS`，必须逐条核对（阈值分组写进 SQL、列联表关闭
+去重、配对键等）；时间紧或输出异常时直接手写 plan。
 
 ### 第 3 步：跑脚本（1 次命令）
 
@@ -115,7 +111,7 @@ python3 /skills/weekly-skill/scripts/analyze.py \
   --plan /app/work/plan.json --work /app/work --out /app/output
 ```
 
-脚本确定性运行（固定随机种子），一次输出上文全部产物；失败时打印定位信息且不覆盖旧产物。
+脚本确定性运行（固定随机种子），输出上文全部产物；失败时打印定位信息且不覆盖旧产物。
 
 ### 第 4 步：核对（1–2 次读文件）
 
@@ -132,65 +128,53 @@ python3 /skills/weekly-skill/scripts/analyze.py \
   与 data_quality.md 的对应数字）；加 `case_id` 与诚实字段。模板见
   `assets/result.template.json`。结果解释按 `references/interpretation-guide.md` 撰写，
   可直接引用 `interpretation.json` 的四要素与 caveats。
-- **合同保真优先**：字段名与嵌套结构逐字按 case.json；字段内容多而复杂时，宁可先写
-  准确摘要，再补充细节；绝不留空、绝不留 `TODO_REVIEW` 占位符。
-- **可选辅助**：合同字段很多时可运行
+- **合同保真优先**：字段名与嵌套结构逐字按 case.json；字段内容多时先写准确摘要再补细节；
+  绝不留空、绝不留 `TODO_REVIEW` 占位符。若合同字段很多，可选运行
   `scripts/finalize.py --case /input/case.json --out-dir /app/output` 生成草稿，但必须
-  逐字段核对/补填未匹配字段；它只是草稿工具，不是完成 result.json 的必要步骤。
-  若合同结构特殊或 finalize 结果类型不确定，直接按 summary 手写。
+  逐字段核对并补填未匹配字段；结构或类型不确定时直接按 summary 手写（主路径不依赖 finalize）。
 
 ### 第 6 步：终检（1 次）
 
 按 `references/self-check.md` 逐项检查 result.json 与产物（合同字段齐全、无占位符、
-无凭据数字、无凭证泄露），确认后结束。**禁止**为凑答案反复换检验方法、多次重跑数据。
-**可选**：预算允许时运行
-`python3 /skills/weekly-skill/scripts/lint_text.py --path /app/output` 与
-`python3 /skills/weekly-skill/scripts/validate.py --case /input/case.json --out-dir /app/output`
-自检；它们只报告问题，不是完成任务的硬门槛——若报错只修真实问题（合同缺字段、
-数字与 summary 不一致、禁用表述），不要为通过校验而反复循环消耗预算。
+无编造数字、无凭证泄露），然后结束。**禁止**为凑答案反复换检验方法、多次重跑数据。
+**可选自检**（预算允许时）：运行 `scripts/lint_text.py --path /app/output` 与
+`scripts/validate.py --case /input/case.json --out-dir /app/output`；它们只报告问题，
+不是硬门槛，报错只修真实问题（合同缺字段、数字不一致、禁用表述），不要为通过校验循环消耗预算。
 
 ## 方法选择规则（摘要；细则与公式见 references/decision-rules.md）
 
 - 两组独立比较：先 Shapiro（n≥3 且 ≤5000，否则按大样本处理）与 Levene(中位数中心)。
-  均正态且方差齐→Student t（均值差 CI 用合并方差同源）；均正态方差不齐→Welch t；
-  任一组非正态且该组 n<30→Mann–Whitney U（rank-biserial 与 HL 位移 CI）；
-  非正态但 n≥30→Welch t（CLT）并注明依据。
-- k≥3 组：均正态且方差齐→单因素 ANOVA + Tukey HSD；
-  均正态但方差不齐→Welch ANOVA + Games–Howell；
+  均正态且方差齐→Student t；均正态方差不齐→Welch t；任一组非正态且该组 n<30→
+  Mann–Whitney U；非正态但 n≥30→Welch t（CLT）并注明依据。
+- k≥3 组：同上判断→单因素 ANOVA + Tukey HSD；正态但方差不齐→Welch ANOVA + Games–Howell；
   非正态或小样本→Kruskal–Wallis + Dunn(Holm 校正) + η²_H/ε²。
 - 配对设计：差值正态→配对 t + Cohen's dz CI；否则 Wilcoxon + 配对 rank-biserial CI + HL 位移。
-- 效应量：d/g 与 dz 用非中心 t CI；ANOVA 报 η²(+ω²) 与非中心 F CI；ANOVA 事后
-  Tukey/Games–Howell/Dunn 均给每对效应量或均值差与 CI；相关/回归报 r/ρ/斜率 CI 与 R² CI；
-  列联表报 Cramér's V CI，2×2 另报 OR(Woolf CI) 与 Fisher 精确检验（期望频数<5）。
-- 多重比较：组内事后一律校正（Tukey/Games–Howell/Dunn-Holm）；可选
-  `output.family_correction=true` 做跨分析 Holm（默认关闭），报告注明范围与 α。
+- 效应量：d/g 与 dz 用非中心 t CI；ANOVA 报 η²(+ω²) 与非中心 F CI；事后比较给每对
+  效应量或均值差与 CI；Mann–Whitney 报 rank-biserial 与 HL 位移（含 CI）；回归报 R² CI、
+  列联表报 Cramér's V CI 与 2×2 OR(Woolf CI)/Fisher。均值差/斜率 CI 与检验同源。
+- 多重比较：一律校正（Holm），报告校正后 p；显著性阈值默认 α=0.05 且写明。
 - 相关性：双变量均近似正态→Pearson（Fisher z CI），否则 Spearman（bootstrap CI）。
 - 图表：组间比较→箱线图/带 95% CI 误差条的柱状图（误差线类型必须标注）；
   分布→直方图+QQ；双连续变量→散点（可加回归线）。饼图不用于推断比较。
 
 ## 结果解释规则（摘要；细则见 references/interpretation-guide.md）
 
-结论必须回答四件事：**方向**（谁比谁高/低多少，带单位与组序）、**大小**（效应量+CI+量级）、
+结论必须回答四件事：**方向**（谁比谁高/低多少，带单位）、**大小**（效应量与 CI）、
 **确定度**（p 与 CI 宽度、假设检验的通过与失败）、**边界**（适用条件、剩余不确定性、
-需人工确认项）。固定口径句：**"95% CI 是总体参数的区间估计（重复抽样下约 95% 的区间
-覆盖真值），不是个体取值范围。"** 区分统计显著与实际意义；非显著≠无差异
-（自动 caveat 会写明"没有足够证据拒绝无差异，不等于证明无差异"）；不写"证明/有效/接近显著"；
-非参数路径注明针对分布/中位数；敏感性结论翻转时并列报告并写入 human_review。
+需人工确认项）。区分统计显著与实际意义；非显著≠无差异（如需等效性须定义界值）；
+CI 是参数区间，不解释为个体范围；不写"证明"，不把 p=0.04 写成"有效"。
 
 ## 异常与失败处理
 
 | 情况 | 处置 |
 |-|-|
 | 空表/无数据行 | 产出空结果 + 说明"0 行"，status=partial，不异常中止 |
-| 缺失比例过高(单列/成对>50%) | 只标记不填补；设 `high_missing=true` 并写 warning，继续用有效样本计算并在解释中标注不确定性；有效样本不足(<3)才 failed 并写原因 |
-| 组内方差为 0 / 组样本量<3 | 记录 warning；比较/相关给 failed 或 partial 原因，继续其余分析 |
-| 统计假设不成立 | 按决策表降级到稳健/非参数方法，轨迹写进 summary 与报告 |
+| 缺失比例过高(单列/成对>50%) | 只标记不填补；设 `high_missing=true` + warning，继续用有效样本计算并在解释中注明不确定性；有效样本不足(<3)才 failed |
+| 组内方差为 0 / 组样本量<3 | 跳过相应检验，写明原因，status 保持 partial 并继续其余分析 |
+| 统计假设不成立 | 按决策表降级到非参数/稳健方法，轨迹写进 summary 与报告 |
 | 单位不明/字段单位冲突 | 不做换算，原值保留，`unit` 留空，报告标"待人工确认" |
-| 数值列含非数值串/带单位后缀 | 后缀剥离记 UNIT-0；非数值按缺失标记记 COERCE-1 含行号 |
-| 重复记录/近重复 | 整行或主键去重记 DEDUP-1（含重复组大小）；列联表等可关闭去重 |
-| dedup.keys 指向不存在的列 | 单条 warning 并回退整行去重 |
-| 数据库连接失败/表不存在/查询异常 | 捕获异常写 warnings，其余材料继续；失败查询不阻断分析 |
-| xlsx 无 pandas | 标准库 zipfile+XML 兜底解析（warning 注明），结果与 pandas 一致 |
+| 数值列含非数值串 | 记录强制转换成功/失败清单（含行号），失败值按缺失标记处理并写明 |
+| 数据库连接失败/表不存在 | 捕获异常，写明错误与定位；查询失败不影响其他分析 |
 | 依赖缺失(matplotlib) | 跳过出图并在 summary/report 注明，不伪造图 |
 | 任何脚本异常 | 脚本写 status=failed + traceback 到 summary；Agent 转述并保持诚实 |
 
@@ -200,19 +184,17 @@ python3 /skills/weekly-skill/scripts/analyze.py \
 
 - 按第 0–6 步走固定流水线，每案例控制在 ~10–14 次请求；不要逐列逐行读大数据表
   （读表头与字典即可，细节看脚本产物）；不要重复手算脚本已算的数。
-- **优先级**：合同字段完整的 result.json > 数字准确与可复核 > 解释与敏感性 > 图表与文档润色。
-  先保存最小可交付（plan + summary + result.json），再补充解释与图；时间不够时
+- 优先级：合同字段完整的 result.json > 数字准确可复核 > 解释/敏感性 > 图表与文档润色。
+  先保存最小可交付（plan+summary+result.json），再补图与报告；时间不够时
   宁可 status=partial + 诚实说明，也不交未经验证或带占位符的 result.json。
 
 ## 依赖与版本
 
 - Python 3.10+；numpy、scipy（必需）；matplotlib（出图）；pandas（读 xlsx，可选，
   缺失时脚本对 xlsx/csv/sqlite 均有标准库兜底）。运行时 scientific-python 已预装。
-- 脚本不联网、不写原始文件、确定性运行（固定 seed），同输入同版本必得同字节产物
-  （时间戳只在 environment.log）。
-- 可选辅助脚本：`plan_from_case.py`（计划草稿）、`finalize.py`（合同草稿）、
-  `lint_text.py`（禁用表述扫描）、`validate.py`（结果自检）、`selftest.py`（开发自测）。
-  主流程不依赖它们；`selftest.py` 仅供开发验证，不用于正式案例。
+- 脚本不联网、不写原始文件、确定性运行（固定 seed），同输入同版本必得同数字。
+- 可选辅助脚本（主流程不依赖）：`plan_from_case.py`、`finalize.py`、`lint_text.py`、
+  `validate.py`；`selftest.py` 仅供开发自测，不用于正式案例。
 
 ## 最小调用示例
 
