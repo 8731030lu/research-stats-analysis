@@ -115,10 +115,14 @@ python3 /skills/weekly-skill/scripts/analyze.py \
 - 把 case.json 的 `output_contract` 每个字段**原样回填**（值取 analysis_summary.json
   与 data_quality.md 的对应数字）；加 `case_id` 与诚实字段。模板见
   `assets/result.template.json`。结果解释按 `references/interpretation-guide.md` 撰写。
+- **合同保真优先**：字段名与嵌套结构逐字按 case.json；合同可能是平铺字符串字段、嵌套对象、
+  数组或 JSON Schema `properties`（有 `required` 时逐项覆盖）；空字符串模板字段必须填入
+  真实内容，绝不留空、绝不留 TODO/TBD/待填等占位符；每个字段值须来自 analysis_summary.json
+  或 data_quality.md，不得编造。
 
 ### 第 6 步：终检（1 次）
 
-按 `references/self-check.md` 逐项检查 result.json 与产物，确认无凭据数字、无凭证泄露，
+按 `references/self-check.md` 逐项检查 result.json 与产物，确认无编造数字、无凭证泄露，
 然后结束。**禁止**为凑答案反复换检验方法、多次重跑数据（多重比较/方法选择规则见下）。
 
 ## 方法选择规则（摘要；细则与公式见 references/decision-rules.md）
