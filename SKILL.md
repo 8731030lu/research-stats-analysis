@@ -117,8 +117,9 @@ python3 /skills/weekly-skill/scripts/analyze.py \
   `assets/result.template.json`。结果解释按 `references/interpretation-guide.md` 撰写。
 - **合同保真优先**：字段名与嵌套结构逐字按 case.json；合同可能是平铺字符串字段、嵌套对象、
   数组或 JSON Schema `properties`（有 `required` 时逐项覆盖）；空字符串模板字段必须填入
-  真实内容，绝不留空、绝不留 TODO/TBD/待填等占位符；每个字段值须来自 analysis_summary.json
-  或 data_quality.md，不得编造。
+  真实内容，绝不留空、绝不留 TODO/TBD/待填等占位符；数值与统计量须来自
+  analysis_summary.json / data_quality.md，解释、边界与人工确认项可基于
+  interpretation-guide.md、report.md 与产物综合撰写，均不得编造数字。
 
 ### 第 6 步：终检（1 次）
 
